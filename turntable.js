@@ -17,6 +17,11 @@
   const w = canvas.width, h = canvas.height;
   const wrap = n => ((n % count) + count) % count;
   const openingPosition = Number(surface.getAttribute('aria-valuenow')) / 2;
+  let useHighResolution = !navigator.connection?.saveData &&
+    !matchMedia('(prefers-reduced-data: reduce)').matches &&
+    matchMedia('(min-width: 1800px) and (min-resolution: 1.5dppx) and (pointer: fine)').matches;
+  // The high-resolution film starts at the silver opening face (300°).
+  const filmOrigin = film => film === forward && useHighResolution ? openingPosition : 0;
   let sheets, loading, position = openingPosition, drag = null;
   let activeFilm = forward, idleDirection = 1;
   let paintTicket, coastTicket, resumeToken = 0, stopWaiting = null;
@@ -74,12 +79,14 @@
   }
   function prime(film) {
     if (!film.getAttribute('src')) {
-      film.src = film === forward ? 'first-matter-black-detail.mp4' : 'first-matter-reverse.mp4';
+      film.src = film === forward
+        ? (useHighResolution ? 'graphite-4k.mp4' : 'first-matter-black-detail.mp4')
+        : 'first-matter-reverse.mp4';
     }
   }
   function takeControl() {
     stopMotion();
-    if (view.hidden && activeFilm.classList.contains('on')) position = wrap(Math.round(activeFilm.currentTime * 15 * idleDirection));
+    if (view.hidden && activeFilm.classList.contains('on')) position = wrap(Math.round((activeFilm.currentTime * 15 + filmOrigin(activeFilm)) * idleDirection));
     films.forEach(film => film.pause());
     if (view.hidden) paint();
   }
@@ -87,7 +94,7 @@
     const token = stopMotion();
     if (reduced.matches || drag || document.hidden) return;
     const next = direction < 0 ? reverse : forward;
-    const phase = wrap(direction * Math.round(position));
+    const phase = wrap(direction * Math.round(position) - filmOrigin(next));
     const t = (phase * 2 + .25) / 30;
     prime(next);
     const stillValid = () => token === resumeToken && !drag && !reduced.matches && !document.hidden;
@@ -240,6 +247,12 @@
       else if (!activeFilm.classList.contains('on')) startIdle(idleDirection);
       else if (activeFilm.paused) activeFilm.play().catch(() => {});
     }
+  });
+  forward.addEventListener('error', () => {
+    if (!useHighResolution) return;
+    useHighResolution = false;
+    forward.src = 'first-matter-black-detail.mp4';
+    if (!drag && !reduced.matches) startIdle(idleDirection);
   });
   window.addEventListener('resize', resize, { passive: true });
   resize();
