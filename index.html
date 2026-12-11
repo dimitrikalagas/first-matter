@@ -20,7 +20,7 @@
   :root {
     --bg: #000;
     --ink: #ffffff;
-    --text: max(17px, 0.88vw);
+    --text: 1rem;
     --margin: clamp(20px, 3vw, 56px);  /* close to the edges */
   }
 
@@ -31,8 +31,8 @@
     color: var(--ink);
     font-family: 'Inter Tight', 'Inter', system-ui, sans-serif;  /* as on dimitrikalagas.com */
     font-size: var(--text);
-    font-weight: 500;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: 0;
     line-height: 1.2;   /* about 17px at 14px */
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
@@ -90,13 +90,13 @@
   .bg::before { content: ''; position: absolute; inset: 0; z-index: 1; background: rgba(0, 0, 0, 0.6); }
   /* a fine still grain over the film, which also breaks up any banding in the gradients */
   .bg::after {
-    content: ''; position: absolute; inset: 0; z-index: 2; opacity: 0.22; mix-blend-mode: overlay;
+    content: ''; position: absolute; inset: 0; z-index: 2; opacity: 0.40; mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.8 -0.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   /* Narrower screens: the same pieces, stacked in order, still centred top to bottom. */
   @media (max-width: 1000px), (orientation: portrait) {
-    :root { --text: 14px; --margin: 24px; }
+    :root { --margin: 24px; }
     main {
       display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
       gap: 2.6em;
@@ -114,7 +114,164 @@
     }
   }
 </style>
+<style id="four-corner-preview">
+  /* Four anchors, independent of the proposition in the middle. */
+  body { overflow: auto; }
+  main {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+    justify-content: stretch;
+    align-items: center;
+    gap: clamp(20px, 3vh, 38px) 1em;
+    padding: max(var(--margin), env(safe-area-inset-top))
+             max(var(--margin), env(safe-area-inset-right))
+             max(var(--margin), env(safe-area-inset-bottom))
+             max(var(--margin), env(safe-area-inset-left));
+  }
+  .signature {
+    position: relative; inset: auto;
+    grid-area: 1 / 1; align-self: start; justify-self: start;
+    flex-direction: row; align-items: center; gap: 1.15em;
+  }
+  .name { text-align: left; }
+  .statement {
+    grid-area: 2 / 1 / 3 / -1; justify-self: center;
+    white-space: normal; text-align: center;
+  }
+  .statement p { margin-inline: auto; }
+  .contact { display: contents; }
+  @media (prefers-reduced-motion: no-preference) {
+    .js .contact { animation: none; }
+    .js .contact > * { animation: fade 1.3s ease-out 1.2s both; }
+  }
+  .contact > .founder {
+    grid-area: 1 / 2; align-self: start; justify-self: end;
+    text-align: right; text-wrap: balance;
+  }
+  .contact > a { position: static; align-self: end; white-space: nowrap; }
+  .contact > .email { grid-area: 3 / 1 / 4 / -1; justify-self: end; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  @media (max-width: 767px) { :root { --text: 0.9rem; } }
+  @media (max-width: 360px) {
+    .signature { gap: 0.65em; }
+  }
+</style>
 <script>document.documentElement.classList.add('js');</script>
+<style id="larger-statement-test">
+  .statement { font-size: 1.75rem; }
+  .mark { height: 1.3175em; }
+  @media (max-width: 767px) { .statement { font-size: 1.25rem; } }
+</style>
+<style id="contact-pill-preview">
+  .statement { font-size: 1.625rem; }
+  .statement-copy { --tint: 255, 255, 255; color: rgb(var(--tint)); }
+  .contact .get-in-touch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin-top: 1.125rem;
+    padding: 0.45em 1.02em;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    background: rgba(255, 255, 255, 0.09);
+    -webkit-backdrop-filter: blur(16px) saturate(115%);
+    backdrop-filter: blur(16px) saturate(115%);
+    color: #fff;
+    font-size: var(--text);
+    line-height: 1.15;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    transition: background-color 180ms ease, border-color 180ms ease;
+  }
+  .contact .get-in-touch:hover, .contact .get-in-touch:focus-visible {
+    background: rgba(255, 255, 255, 0.17);
+    border-color: rgba(255, 255, 255, 0.34);
+  }
+  @media (max-width: 767px) {
+    .statement { font-size: 1.1875rem; }
+    .contact .get-in-touch { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .contact .get-in-touch { transition: none; }
+  }
+</style>
+<style id="pill-and-spacing-refinement">
+  .contact > *, .contact a { color: var(--ink); }
+  .signature { gap: calc(1.15em - 4px); }
+  @media (max-width: 360px) {
+    .signature { gap: calc(0.65em - 4px); }
+  }
+  .contact .get-in-touch {
+    margin-top: 39px;
+    border: 0;
+    box-shadow: none;
+  }
+  @media (max-width: 767px) {
+    .statement-copy p + p { margin-top: 0.42em; }
+  }
+</style>
+<style id="first-matter-corner-contact">
+  .signature .name { line-height: inherit; }
+  .contact .get-in-touch {
+    grid-area: 3 / 2 / 4 / 3;
+    justify-self: end;
+    align-self: end;
+    margin: 0;
+  }
+  .contact .founder a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  .contact .get-in-touch, .contact .get-in-touch:hover, .contact .get-in-touch:focus-visible {
+    text-decoration: none;
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    html.fm-glass-pointer, html.fm-glass-pointer * { cursor: none !important; }
+    .fm-lens {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 30px;
+      height: 30px;
+      margin: -15px 0 0 -15px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      background: rgba(255, 255, 255, 0.22);
+      -webkit-backdrop-filter: blur(6px) brightness(1.35);
+      backdrop-filter: blur(6px) brightness(1.35);
+      opacity: 0;
+      transition: opacity 0.13s ease, width 0.3s ease, height 0.3s ease, margin 0.3s ease, background-color 0.3s ease;
+    }
+    .fm-lens.is-on { opacity: 1; }
+    .fm-lens.is-link {
+      width: 80px;
+      height: 80px;
+      margin: -40px 0 0 -40px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+  }
+</style>
+<style id="two-beat-entrance-preview">
+  html.js .signature, html.js .contact, html.js .contact > *, html.js .statement { animation: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    html.js .statement-copy p { animation: fm-line-in 900ms ease-out 800ms both; }
+    html.js .statement-copy p + p { animation-delay: 2100ms; }
+    @keyframes fm-line-in { from { opacity: 0; } to { opacity: 1; } }
+  }
+</style>
+<style id="desktop-top-inset-preview">
+  @media (min-width: 1001px) and (orientation: landscape) {
+    main .signature, main .contact > .founder {
+      position: relative;
+      top: calc(max(1.6vw, env(safe-area-inset-top, 0px)) - max(var(--margin), env(safe-area-inset-top, 0px)));
+    }
+  }
+</style>
 </head>
 <body>
 
@@ -123,16 +280,17 @@
 
 <main>
   <div class="signature">
-    <img class="mark" src="data:image/png;base64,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" alt="">
-    <h1 class="name"><span>First</span> <span>Matter</span></h1>
+    <h1 class="name">First Matter</h1>
   </div>
   <div class="statement">
-    <p>Every brand starts with something true.</p>
-    <p>First Matter finds it, then builds a world around it.</p>
+    <div class="statement-copy">
+      <p>Every brand starts with something true.</p>
+      <p>First Matter finds it, then builds a world around it.</p>
+    </div>
   </div>
   <div class="contact">
-    <span>Founded by <a href="https://www.dimitrikalagas.com" target="_blank" rel="noopener">Dimitri Kalagas</a></span>
-    <a href="mailto:dimitri@firstmatter.studio">dimitri@firstmatter.studio</a>
+    <span class="founder">Founded by <a href="https://www.dimitrikalagas.com" target="_blank" rel="noopener">Dimitri Kalagas</a></span>
+    <a class="get-in-touch" href="mailto:dimitri@firstmatter.studio">Get in touch</a>
   </div>
 </main>
 
@@ -149,63 +307,43 @@
 
 
 
-  /* The mark, a "line boil": it cycles through Dimitri's six drawings at a steady pace, all
-     the time. 'drawn' plays them as drawn; 'pixels' redrawn in chunky pixels. With reduced
-     motion, the original mark stays still. */
+  /* The boil lives in the browser tab, not in the page. */
   if (!reduce) {
-    const BOIL = {
-      mode: 'drawn',  /* 'drawn' uses Dimitri's six frames as supplied; 'pixels' re-renders them in coarse blocks */
-      fpsDrawn: 9,    /* drawn: frames a second */
-      fpsPixels: 7    /* pixels: frames a second */
-    };
-    const mark = document.querySelector('.mark');
-    const list = JSON.parse(document.getElementById(BOIL.mode === 'pixels' ? 'mark-frames-pixels' : 'mark-frames').textContent);
-    const frames = list.map((src) => { const i = new Image(); i.src = src; return i; });
-    const out = document.createElement('img');
-    out.className = 'boil'; out.alt = ''; out.setAttribute('aria-hidden', 'true');
-    if (BOIL.mode === 'pixels') out.style.imageRendering = 'pixelated';
-    mark.after(out);
-    const place = () => {
-      out.style.height = mark.offsetHeight + 'px';
-      out.style.top = mark.offsetTop + 'px';
-      out.style.left = (mark.offsetLeft + mark.offsetWidth / 2) + 'px';
-    };
-    addEventListener('resize', place);
-    let f = 0;
-    /* The favicon boils with it, using the same six drawings: black, or white when the browser
-       is in dark mode. Chrome and Firefox show it moving (slowed to about a frame a second while
-       the tab is in the background); Safari keeps the still favicon. */
     const icon = document.querySelector('link[rel="icon"]');
     const dark = matchMedia('(prefers-color-scheme: dark)');
-    let iconFrames = null;
-    const buildIcons = () => {
-      const S = 64;
-      iconFrames = frames.map((img) => {
-        const c = document.createElement('canvas'); c.width = c.height = S;
+    const drawings = JSON.parse(document.getElementById('mark-frames').textContent);
+    const frames = drawings.map(src => { const image = new Image(); image.src = src; return image; });
+    Promise.all(frames.map(image => image.decode())).then(() => {
+      let index = 0, icons = [];
+      const build = () => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
         const x = c.getContext('2d');
-        const w = S * 0.96, hh = w * img.naturalHeight / img.naturalWidth;
-        x.drawImage(img, (S - w) / 2, (S - hh) / 2, w, hh);
-        if (!dark.matches) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#000'; x.fillRect(0, 0, S, S); }
-        return c.toDataURL('image/png');
-      });
-    };
-    Promise.all(frames.map((i) => i.decode())).then(() => {
-      buildIcons();
-      if (dark.addEventListener) dark.addEventListener('change', buildIcons);
+        if (!x) return;
+        icons = frames.map(image => {
+          x.globalCompositeOperation = 'source-over';
+          x.clearRect(0, 0, 64, 64);
+          const scale = 61 / Math.max(image.naturalWidth, image.naturalHeight);
+          const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+          x.drawImage(image, (64-w)/2, (64-h)/2, w, h);
+          if (!dark.matches) {
+            x.globalCompositeOperation = 'source-in';
+            x.fillStyle = '#000';
+            x.fillRect(0, 0, 64, 64);
+          }
+          return c.toDataURL('image/png');
+        });
+        if (icon && icons.length) icon.href = icons[index];
+      };
+      build();
+      if (dark.addEventListener) dark.addEventListener('change', build);
+      if (icon && icons.length) setInterval(() => {
+        index = (index + 1) % icons.length;
+        icon.href = icons[index];
+      }, 1000 / 9);
     }).catch(() => {});
-    const step = () => {
-      f = (f + 1) % frames.length; out.src = frames[f].src;
-      if (iconFrames && icon) icon.href = iconFrames[f];
-    };
-    const start = () => {
-      place(); step();
-      out.style.visibility = 'visible'; mark.style.opacity = '0';
-      /* a steady boil, at one pace, all the time */
-      setInterval(step, 1000 / (BOIL.mode === 'pixels' ? BOIL.fpsPixels : BOIL.fpsDrawn));
-    };
-    if (mark.complete) start(); else mark.addEventListener('load', start, { once: true });
-    if (document.fonts) document.fonts.ready.then(place);
   }
+
   /* The frosted film, kept next to this page. With reduced motion, the still stays instead. */
   if (!reduce) {
     const film = document.querySelector('.bg video');
@@ -226,7 +364,7 @@
     const grid = Uint8Array.from(raw, c => c.charCodeAt(0));
     const N = grid.length / CELL;
     const film = document.querySelector('.bg video');
-    const blocks = [...document.querySelectorAll('.statement, .contact > *')].map(el => ({ el, cells: [], cur: null, last: '' }));
+    const blocks = [...document.querySelectorAll('.statement-copy')].map(el => ({ el, cells: [], cur: null, last: '' }));
 
     // which cells of the grid sit behind each block of type, allowing for the film being cropped to fill the screen
     const measure = () => {
@@ -276,5 +414,38 @@
   }
 })();
 </script>
+<script>
+(() => {
+  const root = document.documentElement;
+  const eligible = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  if (!(CSS.supports('backdrop-filter', 'blur(6px)') ||
+        CSS.supports('-webkit-backdrop-filter', 'blur(6px)'))) return;
+  const lens = document.createElement('div');
+  lens.className = 'fm-lens';
+  lens.hidden = true;
+  lens.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(lens);
+
+  const hide = () => {
+    root.classList.remove('fm-glass-pointer');
+    lens.classList.remove('is-on', 'is-link');
+    lens.hidden = true;
+  };
+  addEventListener('pointermove', (event) => {
+    if (!eligible.matches || event.pointerType !== 'mouse') return hide();
+    lens.style.transform = 'translate3d(' + event.clientX + 'px,' + event.clientY + 'px,0)';
+    lens.hidden = false;
+    lens.classList.toggle('is-link', event.target instanceof Element && !!event.target.closest('a[href]'));
+    lens.classList.add('is-on');
+    root.classList.add('fm-glass-pointer');
+  }, { passive: true });
+  document.addEventListener('pointerout', (event) => { if (!event.relatedTarget) hide(); });
+  addEventListener('blur', hide);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
+  addEventListener('keydown', (event) => { if (event.key === 'Tab') hide(); });
+  if (eligible.addEventListener) eligible.addEventListener('change', hide);
+})();
+</script>
 </body>
 </html>
+
