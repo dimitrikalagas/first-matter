@@ -371,15 +371,15 @@ html[data-specimen="crystal"] a:focus-visible { outline: 1px solid var(--ink); o
 /* Give the narrower shard the same visual weight as graphite. The fixed
    centre and motion/drag hand-off stay identical at the new size. */
 html[data-specimen="crystal"] .bg :is(.stone-poster, video, .fm-turntable-view) {
-  transform: scale(1.1);
+  transform: scale(1.232);
   transform-origin: 50% 50%;
 }
 /* Keep the copy in place. On phones, lower the shard and its grab area
    by the same amount in every playback state. */
 @media (max-width: 767px) and (orientation: portrait) {
-  html[data-specimen="crystal"] { --shard-phone-offset: clamp(15px, 2.6svh, 26px); }
+  html[data-specimen="crystal"] { --shard-phone-offset: clamp(17px, 2.93svh, 29px); }
   html[data-specimen="crystal"] .bg :is(.stone-poster, video, .fm-turntable-view) {
-    transform: translateY(var(--shard-phone-offset)) scale(1.1);
+    transform: translateY(var(--shard-phone-offset)) scale(1.232);
   }
   html[data-specimen="crystal"] #stone-turntable {
     top: calc(50% + var(--shard-phone-offset));
@@ -535,7 +535,7 @@ html[data-specimen="crystal"] .bg :is(.stone-poster, video, .fm-turntable-view) 
   if (eligible.addEventListener) eligible.addEventListener('change', hide);
 })();
 </script>
-<script src="turntable.js?v=tip-shard-1"></script>
+<script src="turntable.js?v=shard-matte-1"></script>
 </body>
 </html>
 

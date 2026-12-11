@@ -81,9 +81,83 @@
       film.src = film === forward ? (specimen.use4k ? specimen.high : specimen.standard) : specimen.reverse;
     }
   }
+  // On the light study, a video decoder and an RGB atlas can display the
+  // same pale matte differently. Match the drag layer to the actual film
+  // on this browser. The small sampling canvas is used only at hand-off.
+  let shardCalibration;
+  function matchShardDrag(film) {
+    if (specimen.id !== 'crystal' || !sheets || !film.videoWidth || film.readyState < 2) return;
+    try {
+      if (!shardCalibration) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('width', '0');
+        svg.setAttribute('height', '0');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.style.position = 'absolute';
+        const defs = document.createElementNS(ns, 'defs');
+        const filter = document.createElementNS(ns, 'filter');
+        filter.setAttribute('id', 'fm-shard-drag-colour');
+        filter.setAttribute('color-interpolation-filters', 'sRGB');
+        const transfer = document.createElementNS(ns, 'feComponentTransfer');
+        const channels = ['R', 'G', 'B'].map(letter => {
+          const node = document.createElementNS(ns, 'feFunc' + letter);
+          node.setAttribute('type', 'linear');
+          transfer.appendChild(node);
+          return node;
+        });
+        filter.appendChild(transfer);
+        defs.appendChild(filter);
+        svg.appendChild(defs);
+        document.body.appendChild(svg);
+        const sampler = document.createElement('canvas');
+        sampler.width = 112;
+        sampler.height = 91;
+        shardCalibration = { sampler, channels, ctx: sampler.getContext('2d', { willReadFrequently: true }) };
+      }
+      const { sampler, channels, ctx } = shardCalibration;
+      if (!ctx) return;
+      const sw = sampler.width, sh = sampler.height;
+      const ratio = film.videoWidth / 1920;
+      const cw = 672 * ratio, ch = 544 * ratio;
+      ctx.drawImage(film, (film.videoWidth - cw) / 2, (film.videoHeight - ch) / 2, cw, ch, 0, 0, sw, sh);
+      const videoPixels = ctx.getImageData(0, 0, sw, sh).data;
+      const i = wrap(Math.round(position)), j = i % perSheet;
+      ctx.drawImage(sheets[Math.floor(i / perSheet)], w * (j % cols), h * Math.floor(j / cols), w, h, 0, 0, sw, sh);
+      const atlasPixels = ctx.getImageData(0, 0, sw, sh).data;
+      // The far left six columns are outside the shard at every angle.
+      function matte(pixels, channel) {
+        const samples = [];
+        for (let y = 3; y < sh - 3; y += 3) {
+          for (let x = 2; x < 7; x += 2) samples.push(pixels[(y * sw + x) * 4 + channel]);
+        }
+        samples.sort((a, b) => a - b);
+        return samples[Math.floor(samples.length / 2)];
+      }
+      const colour = [];
+      for (let k = 0; k < 3; k++) {
+        const a = matte(atlasPixels, k), b = matte(videoPixels, k);
+        if (b < 180 || a < 180) return;
+        colour.push(b);
+        let cov = 0, v = 0;
+        for (let j = 0; j < atlasPixels.length; j += 16) {
+          const x = a - atlasPixels[j + k], y = b - videoPixels[j + k];
+          if (x < 25 || y < 18 || Math.abs(x - y) > 27) continue;
+          cov += x * y;
+          v += x * x;
+        }
+        const slope = v ? Math.min(1.13, Math.max(.83, cov / v)) : 1;
+        channels[k].setAttribute('slope', slope.toFixed(5));
+        channels[k].setAttribute('intercept', ((b - slope * a) / 255).toFixed(5));
+      }
+      view.style.backgroundColor = 'rgb(' + colour.join(',') + ')';
+      canvas.style.filter = 'url(#fm-shard-drag-colour)';
+    } catch (_) { /* The original playback stays available without calibration. */ }
+  }
   function takeControl() {
     stopMotion();
     if (view.hidden && activeFilm.classList.contains('on')) position = wrap(Math.round((activeFilm.currentTime * 15 + filmOrigin(activeFilm)) * idleDirection));
+    if (view.hidden) matchShardDrag(activeFilm);
     films.forEach(film => film.pause());
     if (view.hidden) paint();
   }
