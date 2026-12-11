@@ -16,12 +16,11 @@
   const count = 180, perSheet = 12, cols = 4;
   const w = canvas.width, h = canvas.height;
   const wrap = n => ((n % count) + count) % count;
-  const openingPosition = Number(surface.getAttribute('aria-valuenow')) / 2;
-  let useHighResolution = !navigator.connection?.saveData &&
-    !matchMedia('(prefers-reduced-data: reduce)').matches &&
-    matchMedia('(min-width: 1800px) and (min-resolution: 1.5dppx) and (pointer: fine)').matches;
-  // The high-resolution film starts at the silver opening face (300°).
-  const filmOrigin = film => film === forward && useHighResolution ? openingPosition : 0;
+  const specimen = window.fmSpecimen;
+  const openingPosition = specimen.openingAngle / 2;
+  const filmOrigin = film => film === forward && specimen.use4k ? specimen.highOrigin : 0;
+  surface.setAttribute('aria-valuenow', String(specimen.openingAngle)); 
+  surface.setAttribute('aria-valuetext', specimen.openingAngle + ' degrees');
   let sheets, loading, position = openingPosition, drag = null;
   let activeFilm = forward, idleDirection = 1;
   let paintTicket, coastTicket, resumeToken = 0, stopWaiting = null;
@@ -43,7 +42,7 @@
         image.decoding = 'async';
         image.onload = () => { image.decode ? image.decode().then(() => resolve(image), reject) : resolve(image); };
         image.onerror = reject;
-        image.src = 'turntable/angles-' + String(i).padStart(2, '0') + '.webp';
+        image.src = specimen.sheets + 'angles-' + String(i).padStart(2, '0') + '.webp';
       });
     })).then(images => {
       sheets = images;
@@ -79,9 +78,7 @@
   }
   function prime(film) {
     if (!film.getAttribute('src')) {
-      film.src = film === forward
-        ? (useHighResolution ? 'graphite-4k.mp4' : 'first-matter-black-detail.mp4')
-        : 'first-matter-reverse.mp4';
+      film.src = film === forward ? (specimen.use4k ? specimen.high : specimen.standard) : specimen.reverse;
     }
   }
   function takeControl() {
@@ -113,7 +110,27 @@
       });
     };
     const launch = () => {
-      if (stillValid()) next.play().then(reveal).catch(() => {});
+      if (!stillValid()) return;
+      // WebKit may advance the video before its play promise resolves after
+      // a scrub. Swap out the drag frame once the new video frame is usable.
+      let timer, finished = false;
+      const done = () => {
+        if (finished || !stillValid()) return;
+        finished = true;
+        clearTimeout(timer);
+        stopWaiting = null;
+        reveal();
+      };
+      const check = () => {
+        if (!stillValid() || finished) return;
+        const elapsed = (next.currentTime - t + 12) % 12;
+        if (next.readyState >= 2 && !next.paused && !next.seeking &&
+            elapsed >= .012 && elapsed < .6) return done();
+        timer = setTimeout(check, 30);
+      };
+      next.play().then(done).catch(() => {});
+      timer = setTimeout(check, 30);
+      stopWaiting = () => { finished = true; clearTimeout(timer); };
     };
     const once = (event, fn) => {
       const listener = () => { stopWaiting = null; if (stillValid()) fn(); };
@@ -248,10 +265,12 @@
       else if (activeFilm.paused) activeFilm.play().catch(() => {});
     }
   });
+  // Keep the existing lightweight fallback if the large file fails to load.
   forward.addEventListener('error', () => {
-    if (!useHighResolution) return;
-    useHighResolution = false;
-    forward.src = 'first-matter-black-detail.mp4';
+    if (!specimen.use4k) return;
+    specimen.use4k = false;
+    root.dataset.videoQuality = 'standard';
+    forward.src = specimen.standard;
     if (!drag && !reduced.matches) startIdle(idleDirection);
   });
   window.addEventListener('resize', resize, { passive: true });

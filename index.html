@@ -13,10 +13,47 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://firstmatter.studio">
 <meta name="theme-color" content="#101010">
-<link rel="preload" as="image" href="black-poster.jpg" fetchpriority="high">
+<link rel="license" href="shard-tip/CREDITS.txt" title="Quartz shard model attribution">
+<!-- The quartz source and adaptation credits are in shard-tip/CREDITS.txt. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..900&display=swap" rel="stylesheet">
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const chosen = params.get('stone');
+  const specimens = {
+    graphite: { id:'graphite', openingAngle:300, poster:'black-poster.jpg',
+      standard:'first-matter-black-detail.mp4', high:'graphite-4k.mp4',
+      reverse:'first-matter-reverse.mp4', sheets:'turntable/', highOrigin:150 },
+    crystal: { id:'crystal', openingAngle:0, poster:'shard-tip/still.jpg',
+      standard:'shard-tip/forward.mp4', high:'shard-tip/forward-4k.mp4',
+      reverse:'shard-tip/reverse.mp4', sheets:'shard-tip/turntable/', highOrigin:0 }
+  };
+  // Alternate one dark and one light specimen on successive visits.
+  const key='fm-first-matter-graphite-shard-pair-v1';
+  const order=['crystal','graphite'];
+  let saved;
+  try { saved=localStorage.getItem(key); } catch {}
+  const stored=Number(saved ?? history.state?.fmNextMaterialIndex ?? 0);
+  const current=Number.isInteger(stored) && stored>=0 && stored<order.length ? stored : 0;
+  const explicit=Object.hasOwn(specimens,chosen);
+  const id=explicit ? chosen : order[current];
+  if (!explicit) {
+    const following=(current+1)%order.length;
+    try { localStorage.setItem(key,following); } catch {}
+    try { history.replaceState({...history.state,fmNextMaterialIndex:following},''); } catch {}
+  }
+  const large = matchMedia('(min-width: 1800px) and (min-resolution: 1.5dppx) and (pointer: fine)').matches;
+  const prefersLessData = navigator.connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches;
+  const desired = params.get('quality');
+  const high = !prefersLessData && desired!=='standard' &&
+    (large || (desired==='4k' && matchMedia('(pointer: fine)').matches));
+  window.fmSpecimen = {...specimens[id],use4k:high};
+  document.documentElement.dataset.specimen = id;
+  document.documentElement.dataset.videoQuality = high ? '4k' : 'standard';
+})();
+</script>
 <style>
   :root {
     --bg: #101010;
@@ -314,12 +351,49 @@
     @keyframes fm-copy-veil { from { opacity: 0; } to { opacity: .12; } }
   }
 </style>
+
+<style id="crystal-palette">
+html[data-specimen="crystal"] {
+  color-scheme: light; --bg: #eae9e6; --ink: #191918;
+  background: var(--bg); color: var(--ink);
+}
+html[data-specimen="crystal"] .bg { background-color: var(--bg); }
+html[data-specimen="crystal"] :is(.signature, .name, .statement, .statement-copy, .contact > *, .contact a) { color: var(--ink); }
+html[data-specimen="crystal"] .corner-boil { filter: invert(1); }
+html[data-specimen="crystal"] .fm-lens,
+html[data-specimen="crystal"] .fm-lens.is-link {
+  background: rgb(26 31 42 / .09);
+  -webkit-backdrop-filter: blur(6px) brightness(1.035);
+  backdrop-filter: blur(6px) brightness(1.035);
+}
+html[data-specimen="crystal"] .stone-grain { opacity: .08; }
+html[data-specimen="crystal"] a:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+/* Give the narrower shard the same visual weight as graphite. The fixed
+   centre and motion/drag hand-off stay identical at the new size. */
+html[data-specimen="crystal"] .bg :is(.stone-poster, video, .fm-turntable-view) {
+  transform: scale(1.1);
+  transform-origin: 50% 50%;
+}
+/* Keep the copy in place. On phones, lower the shard and its grab area
+   by the same amount in every playback state. */
+@media (max-width: 767px) and (orientation: portrait) {
+  html[data-specimen="crystal"] { --shard-phone-offset: clamp(15px, 2.6svh, 26px); }
+  html[data-specimen="crystal"] .bg :is(.stone-poster, video, .fm-turntable-view) {
+    transform: translateY(var(--shard-phone-offset)) scale(1.1);
+  }
+  html[data-specimen="crystal"] #stone-turntable {
+    top: calc(50% + var(--shard-phone-offset));
+  }
+}
+</style>
 </head>
 <body>
 
 
 <div class="bg" aria-hidden="true">
-  <img class="stone-poster" src="black-poster.jpg" alt="" width="1120" height="700" fetchpriority="high">
+  <img class="stone-poster" alt="" width="1120" height="700" fetchpriority="high">
+  <script>document.currentScript.previousElementSibling.src=window.fmSpecimen.poster;</script>
+  <noscript><img class="stone-poster" src="black-poster.jpg" alt="" width="1120" height="700"></noscript>
   <video id="stone-forward" muted loop playsinline preload="auto"></video>
   <video id="stone-reverse" muted loop playsinline preload="auto"></video>
   <div class="fm-turntable-view" hidden><canvas class="fm-turntable-crop" width="560" height="454"></canvas></div>
@@ -461,7 +535,7 @@
   if (eligible.addEventListener) eligible.addEventListener('change', hide);
 })();
 </script>
-<script src="turntable.js?v=graphite-4k-1"></script>
+<script src="turntable.js?v=tip-shard-1"></script>
 </body>
 </html>
 

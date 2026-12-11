@@ -1,0 +1,10 @@
+Quartz vein with Amethyst (No shadows) by Thorus3D
+https://sketchfab.com/3d-models/quartz-vein-with-amethyst-no-shadows-1bbb7685aeba4b9f97f5b6b4de42ea50
+
+Model licensed under Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/
+
+Retrieved via the Allen Institute for AI's Objaverse dataset:
+https://huggingface.co/datasets/allenai/objaverse
+
+First Matter adaptation: reshaped into a pointed shard, recoloured, relit, and animated on a fixed axis. These credits apply to the still, films, and rotation frames in this directory.
