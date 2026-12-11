@@ -91,27 +91,43 @@
     const t = (phase * 2 + .25) / 30;
     prime(next);
     const stillValid = () => token === resumeToken && !drag && !reduced.matches && !document.hidden;
-    const launch = () => {
+    const reveal = () => {
       if (!stillValid()) return;
-      next.play().then(() => {
-        if (!stillValid()) return;
-        activeFilm = next;
-        idleDirection = direction;
-        films.forEach(film => {
-          film.classList.add('fm-seamless');
-          film.classList.toggle('on', film === next);
-          if (film !== next) film.pause();
-        });
-        requestAnimationFrame(() => {
-          if (stillValid()) view.hidden = true;
-        });
-      }).catch(() => {});
+      activeFilm = next;
+      idleDirection = direction;
+      films.forEach(film => {
+        film.classList.add('fm-seamless');
+        film.classList.toggle('on', film === next);
+        if (film !== next) film.pause();
+      });
+      next.dispatchEvent(new Event('fm-stone-visible'));
+      requestAnimationFrame(() => {
+        if (stillValid()) view.hidden = true;
+      });
+    };
+    const launch = () => {
+      if (stillValid()) next.play().then(reveal).catch(() => {});
     };
     const once = (event, fn) => {
       const listener = () => { stopWaiting = null; if (stillValid()) fn(); };
       next.addEventListener(event, listener, { once: true });
       stopWaiting = () => next.removeEventListener(event, listener);
     };
+    if (next === forward && view.hidden && !activeFilm.classList.contains('on')) {
+      // Start the hero without waiting for a preload-only seek. On iOS, the
+      // seek can wait for actual playback to request the first frame.
+      // Setting currentTime before metadata queues the approved opening angle.
+      next.currentTime = t;
+      next.play().then(() => {
+        if (!stillValid()) return;
+        if (!next.seeking && Math.abs(next.currentTime - t) < .12) return reveal();
+        // Some WebKit builds start at zero despite the queued time. Never
+        // uncover the film until the correct opening face has been reached.
+        once('seeked', reveal);
+        next.currentTime = t;
+      }).catch(() => {});
+      return;
+    }
     const align = () => {
       if (!stillValid()) return;
       if (Math.abs(next.currentTime - t) <= .010 && !next.seeking) return launch();
@@ -219,13 +235,17 @@
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopMotion();
-    else if (!reduced.matches && !view.hidden && !drag && document.activeElement !== surface) coast(0);
+    else if (!reduced.matches && !drag && document.activeElement !== surface) {
+      if (!view.hidden) coast(0);
+      else if (!activeFilm.classList.contains('on')) startIdle(idleDirection);
+      else if (activeFilm.paused) activeFilm.play().catch(() => {});
+    }
   });
   window.addEventListener('resize', resize, { passive: true });
   resize();
   // Load after the hero gets a head start. Local previews need no server.
   if (!reduced.matches) {
-    forward.addEventListener('playing', prepare, { once: true });
+    forward.addEventListener('fm-stone-visible', prepare, { once: true });
     startIdle(1);
   }
   window.addEventListener('load', () => setTimeout(prepare, 350), { once: true });
