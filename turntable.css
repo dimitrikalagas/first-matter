@@ -1,0 +1,52 @@
+/* Keep the typography and film intact; move only the corner credits. */
+main .contact > .founder {
+  position: relative; top: auto;
+  grid-area: 3 / 1 / 4 / 2;
+  align-self: end; justify-self: start;
+  padding-bottom: calc((40px - 1.2em) / 2);
+  text-align: left; text-wrap: wrap; white-space: normal;
+}
+main .contact > .founder a { white-space: nowrap; }
+.corner-boil {
+  position: relative; display: block;
+  grid-area: 1 / 2;
+  align-self: start; justify-self: end;
+  height: 1.28em; width: auto;
+  pointer-events: none;
+}
+@media (min-width: 1001px) and (orientation: landscape) {
+  main .corner-boil {
+    top: calc(max(1.6vw, env(safe-area-inset-top, 0px)) - max(var(--margin), env(safe-area-inset-top, 0px)));
+  }
+}
+@media (max-width: 767px) {
+  main { grid-template-columns: minmax(0, 1fr) auto; }
+  main .contact > .founder { padding-bottom: calc((44px - 1.2em) / 2); }
+}
+.fm-turntable-view {
+  position: absolute; inset: 0; background: var(--bg);
+  pointer-events: none;
+}
+.fm-turntable-crop {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  display: block;
+}
+#stone-turntable {
+  position: fixed; z-index: 1;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  border-radius: 16px;
+  cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none;
+}
+#stone-turntable:focus-visible {
+  outline: 1px solid rgb(255 255 255 / .65);
+  outline-offset: 5px;
+}
+html.fm-stone-dragging, html.fm-stone-dragging * { cursor: grabbing !important; }
+main { pointer-events: none; }
+main a { pointer-events: auto; }
+
+/* Identical framing in either direction, including the handoff from the canvas. */
+.bg video { position: absolute; inset: 0; }
+.bg video.fm-seamless { transition: none; }
+.fm-turntable-view { z-index: 1; }
