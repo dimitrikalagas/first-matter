@@ -21,36 +21,17 @@
 <script>
 (() => {
   const params = new URLSearchParams(location.search);
-  const chosen = params.get('stone');
-  const specimens = {
-    graphite: { id:'graphite', openingAngle:300, poster:'black-poster.jpg',
-      standard:'first-matter-black-detail.mp4', high:'graphite-4k.mp4',
-      reverse:'first-matter-reverse.mp4', sheets:'turntable/', highOrigin:150 },
-    crystal: { id:'crystal', openingAngle:0, poster:'shard-tip/still.jpg',
-      standard:'shard-tip/forward.mp4', high:'shard-tip/forward-4k.mp4',
-      reverse:'shard-tip/reverse.mp4', sheets:'shard-tip/turntable/', highOrigin:0 }
-  };
-  // Alternate one dark and one light specimen on successive visits.
-  const key='fm-first-matter-graphite-shard-pair-v1';
-  const order=['crystal','graphite'];
-  let saved;
-  try { saved=localStorage.getItem(key); } catch {}
-  const stored=Number(saved ?? history.state?.fmNextMaterialIndex ?? 0);
-  const current=Number.isInteger(stored) && stored>=0 && stored<order.length ? stored : 0;
-  const explicit=Object.hasOwn(specimens,chosen);
-  const id=explicit ? chosen : order[current];
-  if (!explicit) {
-    const following=(current+1)%order.length;
-    try { localStorage.setItem(key,following); } catch {}
-    try { history.replaceState({...history.state,fmNextMaterialIndex:following},''); } catch {}
-  }
+  // Graphite is the only active specimen for now; the shard assets are retained.
+  const specimen = { id:'graphite', openingAngle:300, poster:'black-poster.jpg',
+    standard:'first-matter-black-detail.mp4', high:'graphite-4k.mp4',
+    reverse:'first-matter-reverse.mp4', sheets:'turntable/', highOrigin:150 };
   const large = matchMedia('(min-width: 1800px) and (min-resolution: 1.5dppx) and (pointer: fine)').matches;
   const prefersLessData = navigator.connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches;
   const desired = params.get('quality');
   const high = !prefersLessData && desired!=='standard' &&
     (large || (desired==='4k' && matchMedia('(pointer: fine)').matches));
-  window.fmSpecimen = {...specimens[id],use4k:high};
-  document.documentElement.dataset.specimen = id;
+  window.fmSpecimen = {...specimen,use4k:high};
+  document.documentElement.dataset.specimen = specimen.id;
   document.documentElement.dataset.videoQuality = high ? '4k' : 'standard';
 })();
 </script>
