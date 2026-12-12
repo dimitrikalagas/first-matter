@@ -18,19 +18,95 @@
   const wrap = n => ((n % count) + count) % count;
   const specimen = window.fmSpecimen;
   const openingPosition = specimen.openingAngle / 2;
-  const filmOrigin = film => film === forward && specimen.use4k ? specimen.highOrigin : 0;
+  const filmOrigin = film => film === forward
+    ? (specimen.use4k ? specimen.highOrigin : 0)
+    : (film.classList.contains('fm-reverse-crop') ? wrap(-specimen.highOrigin) : 0);
   surface.setAttribute('aria-valuenow', String(specimen.openingAngle)); 
   surface.setAttribute('aria-valuetext', specimen.openingAngle + ' degrees');
   let sheets, loading, position = openingPosition, drag = null;
   let activeFilm = forward, idleDirection = 1;
   let paintTicket, coastTicket, resumeToken = 0, stopWaiting = null;
-  let lastFrame = -1;
+  let lastFrame = -1, lastSharp = false, pendingIdleFilm = null;
+  const largeW = 1344, largeH = 1088;
+  const sharpCache = new Map(), sharpPending = new Set();
+  const headerLength = (count + 1) * 4;
+  let pack, offsets, downloading, sharpUnavailable = false, latest = null, activeDecodes = 0;
+  const allowsExtraData = () => {
+    const conn = navigator.connection;
+    const slow = conn && (['slow-2g','2g','3g'].includes(conn.effectiveType) ||
+      (Number.isFinite(conn.downlink) && conn.downlink > 0 && conn.downlink < 1.6));
+    return !slow && !conn?.saveData && !matchMedia('(prefers-reduced-data: reduce)').matches;
+  };
+  const wantsSharp = () => specimen.id === 'graphite' && specimen.use4k && allowsExtraData() &&
+    typeof createImageBitmap === 'function' && !sharpUnavailable;
+  function fetchSharp() {
+    if (!wantsSharp() || downloading) return;
+    downloading = fetch('graphite-sharp-frames.bin', { priority: 'low' })
+      .then(response => {
+        if (!response.ok) throw new Error('Sharp preview is unavailable');
+        return response.blob();
+      }).then(async blob => {
+        const header = new DataView(await blob.slice(0, headerLength).arrayBuffer());
+        offsets = Array.from({ length: count + 1 }, (_, i) => header.getUint32(i * 4, true));
+        if (offsets[0] !== 0 || offsets[count] !== blob.size - headerLength ||
+            offsets.some((n, i) => i > 0 && n <= offsets[i - 1])) throw new Error('Invalid frame pack');
+        pack = blob;
+        if (!view.hidden) queuePaint();
+      }).catch(() => { sharpUnavailable = true; });
+  }
+  function fillSharpCache() {
+    if (!pack || latest === null || !wantsSharp() || activeDecodes >= 2) return;
+    // Decode the latest requested angle first. Keep the nearby angles ready
+    // without retaining full-size sprites for the whole rotation.
+    for (const delta of [0, 1, -1, 2, -2]) {
+      const i = wrap(latest + delta);
+      if (activeDecodes >= 2) return;
+      if (sharpPending.has(i) || sharpCache.has(i)) continue;
+      sharpPending.add(i);
+      activeDecodes++;
+      const blob = pack.slice(headerLength + offsets[i], headerLength + offsets[i + 1], 'image/webp');
+      createImageBitmap(blob).then(bitmap => {
+        if (bitmap.width !== largeW || bitmap.height !== largeH) {
+          bitmap.close();
+          throw new Error('Unexpected frame dimensions');
+        }
+        sharpCache.set(i, bitmap);
+        if (sharpCache.size > 22) {
+          const key = sharpCache.keys().next().value;
+          sharpCache.get(key).close();
+          sharpCache.delete(key);
+        }
+        if (!view.hidden && i === wrap(Math.round(position))) queuePaint();
+      }).catch(() => {
+        sharpUnavailable = true;
+        if (!view.hidden) queuePaint();
+      }).finally(() => {
+        activeDecodes--;
+        sharpPending.delete(i);
+        if (!view.hidden) fillSharpCache();
+      });
+    }
+  }
+  function setPaintSize(sharp) {
+    const width = sharp ? largeW : w, height = sharp ? largeH : h;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+  }
+  function finishPaint(i, sharp) {
+    lastFrame = i;
+    lastSharp = sharp;
+    view.hidden = false;
+    surface.setAttribute('aria-valuenow', String(i * 2));
+    surface.setAttribute('aria-valuetext', (i * 2) + ' degrees');
+  }
 
   function resize() {
     const { width, height } = bg.getBoundingClientRect();
     const magnification = Math.max(width / 1920, height / 1200);
     canvas.style.width = (672 * magnification) + 'px';
     canvas.style.height = (544 * magnification) + 'px';
+    bg.style.setProperty('--fm-reverse-width', canvas.style.width);
+    bg.style.setProperty('--fm-reverse-height', canvas.style.height);
     surface.style.width = Math.min(width - 24, 672 * magnification) + 'px';
     surface.style.height = Math.min(height * .65, 544 * magnification) + 'px';
   }
@@ -56,14 +132,33 @@
     paintTicket = 0;
     if (!sheets) return;
     const i = wrap(Math.round(position));
-    if (!view.hidden && i === lastFrame) return;
-    lastFrame = i;
+    if (wantsSharp() && pack) {
+      latest = i;
+      const bitmap = sharpCache.get(i);
+      if (bitmap) {
+        sharpCache.delete(i);
+        sharpCache.set(i, bitmap);
+        if (view.hidden || i !== lastFrame || !lastSharp) {
+          setPaintSize(true);
+          context.drawImage(bitmap, 0, 0);
+          finishPaint(i, true);
+        }
+      } else if (view.hidden || !lastSharp) {
+        // Avoid losing interaction while a cold first frame is decoding.
+        paintStandard(i);
+      }
+      fillSharpCache();
+      return;
+    }
+    if (!view.hidden && i === lastFrame && (wantsSharp() || !lastSharp)) return;
+    paintStandard(i);
+  }
+  function paintStandard(i) {
+    setPaintSize(false);
     const j = i % perSheet;
     context.drawImage(sheets[Math.floor(i / perSheet)],
       w * (j % cols), h * Math.floor(j / cols), w, h, 0, 0, w, h);
-    view.hidden = false;
-    surface.setAttribute('aria-valuenow', String(i * 2));
-    surface.setAttribute('aria-valuetext', (i * 2) + ' degrees');
+    finishPaint(i, false);
   }
   function queuePaint() {
     if (!paintTicket) paintTicket = requestAnimationFrame(paint);
@@ -73,13 +168,50 @@
     if (coastTicket) cancelAnimationFrame(coastTicket);
     if (stopWaiting) stopWaiting();
     stopWaiting = null;
+    pendingIdleFilm = null;
     paintTicket = coastTicket = 0;
     return ++resumeToken;
   }
+  let sharpReverse = null, reverseFailed = false;
   function prime(film) {
     if (!film.getAttribute('src')) {
       film.src = film === forward ? (specimen.use4k ? specimen.high : specimen.standard) : specimen.reverse;
     }
+  }
+  function warmSharpReverse() {
+    if (sharpReverse || reverseFailed || !pack || !wantsSharp()) return;
+    const film = document.createElement('video');
+    film.muted = true;
+    film.playsInline = true;
+    film.loop = true;
+    film.preload = 'auto';
+    film.classList.add('fm-reverse-crop');
+    film.id = 'stone-sharp-reverse';
+    film.addEventListener('error', () => {
+      reverseFailed = true;
+      const wasInUse = activeFilm === film || pendingIdleFilm === film;
+      const i = films.indexOf(film);
+      if (i >= 0) films.splice(i, 1);
+      film.remove();
+      sharpReverse = null;
+      if (wasInUse && !drag && !reduced.matches) startIdle(-1);
+    }, { once: true });
+    bg.insertBefore(film, view);
+    sharpReverse = film;
+    films.push(film);
+    film.src = 'graphite-sharp-reverse.mp4';
+  }
+  function sharpReverseAt(position) {
+    if (!sharpReverse || sharpReverse.readyState < 2 || !wantsSharp()) return false;
+    const phase = wrap(-Math.round(position) - filmOrigin(sharpReverse));
+    const t = (phase * 2 + .25) / 30;
+    // Never wait for the larger reverse clip. The original is preloaded
+    // as before and takes over promptly if the sharp position isn't ready.
+    const b = sharpReverse.buffered;
+    for (let i = 0; i < b.length; i++) {
+      if (b.start(i) <= t && b.end(i) >= Math.min(t + .35, 12)) return true;
+    }
+    return false;
   }
   // On the light study, a video decoder and an RGB atlas can display the
   // same pale matte differently. Match the drag layer to the actual film
@@ -159,19 +291,31 @@
     if (view.hidden && activeFilm.classList.contains('on')) position = wrap(Math.round((activeFilm.currentTime * 15 + filmOrigin(activeFilm)) * idleDirection));
     if (view.hidden) matchShardDrag(activeFilm);
     films.forEach(film => film.pause());
-    if (view.hidden) paint();
+    if (view.hidden) {
+      // Grab the sharp frame that is already playing, even on a cold cache.
+      if (wantsSharp() && activeFilm.classList.contains('on') && activeFilm.readyState >= 2 &&
+          (activeFilm.videoWidth === 3840 || activeFilm.classList.contains('fm-reverse-crop'))) {
+        setPaintSize(true);
+        context.drawImage(activeFilm, (activeFilm.videoWidth - largeW) / 2,
+          (activeFilm.videoHeight - largeH) / 2, largeW, largeH, 0, 0, largeW, largeH);
+        finishPaint(wrap(Math.round(position)), true);
+      }
+      paint();
+    }
   }
   function startIdle(direction) {
     const token = stopMotion();
     if (reduced.matches || drag || document.hidden) return;
-    const next = direction < 0 ? reverse : forward;
+    const next = direction < 0 ? (sharpReverseAt(position) ? sharpReverse : reverse) : forward;
+    prime(next);
+    pendingIdleFilm = next;
     const phase = wrap(direction * Math.round(position) - filmOrigin(next));
     const t = (phase * 2 + .25) / 30;
-    prime(next);
     const stillValid = () => token === resumeToken && !drag && !reduced.matches && !document.hidden;
     const reveal = () => {
       if (!stillValid()) return;
       activeFilm = next;
+      pendingIdleFilm = null;
       idleDirection = direction;
       films.forEach(film => {
         film.classList.add('fm-seamless');
@@ -180,7 +324,11 @@
       });
       next.dispatchEvent(new Event('fm-stone-visible'));
       requestAnimationFrame(() => {
-        if (stillValid()) view.hidden = true;
+        if (stillValid()) {
+          if (paintTicket) cancelAnimationFrame(paintTicket);
+          paintTicket = 0;
+          view.hidden = true;
+        }
       });
     };
     const launch = () => {
@@ -264,7 +412,10 @@
     if (!sheets || !event.isPrimary || event.button !== 0) return;
     event.preventDefault();
     takeControl();
-    if (!reduced.matches) { prime(forward); prime(reverse); }
+    if (!reduced.matches) {
+      prime(forward); prime(reverse);
+      warmSharpReverse();
+    }
     const sweep = Math.max(230, 1.35 * surface.clientWidth);
     drag = { id: event.pointerId, x: event.clientX, start: position,
       perPixel: count / sweep, samples: [{ x: event.clientX, time: event.timeStamp }] };
@@ -353,6 +504,31 @@
   if (!reduced.matches) {
     forward.addEventListener('fm-stone-visible', prepare, { once: true });
     startIdle(1);
+  }
+  if (wantsSharp() && !reduced.matches) {
+    forward.addEventListener('fm-stone-visible', () => {
+      const readyToFetch = () => {
+        if (!wantsSharp() || downloading) {
+          forward.removeEventListener('timeupdate', readyToFetch);
+          return;
+        }
+        const b = forward.buffered;
+        const t = forward.currentTime;
+        for (let i = 0; i < b.length; i++) {
+          if (b.start(i) <= t && b.end(i) >= t + 2) {
+            forward.removeEventListener('timeupdate', readyToFetch);
+            fetchSharp();
+            return;
+          }
+        }
+      };
+      setTimeout(() => {
+        forward.addEventListener('timeupdate', readyToFetch);
+        readyToFetch();
+      }, 650);
+    }, { once: true });
+  } else if (wantsSharp()) {
+    window.addEventListener('load', () => setTimeout(fetchSharp, 650), { once: true });
   }
   window.addEventListener('load', () => setTimeout(prepare, 350), { once: true });
 })();

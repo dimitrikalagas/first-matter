@@ -325,6 +325,12 @@
   }
 </style>
 <link rel="stylesheet" href="turntable.css">
+<style>
+  .bg video.fm-reverse-crop {
+    inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: var(--fm-reverse-width); height: var(--fm-reverse-height); object-fit: fill;
+  }
+</style>
 <style id="copy-backdrop-preview">
   .stone-grain {
     position: absolute; inset: 0; z-index: 4; pointer-events: none;
@@ -533,7 +539,7 @@ html[data-specimen="crystal"] .bg :is(.stone-poster, video, .fm-turntable-view) 
   if (eligible.addEventListener) eligible.addEventListener('change', hide);
 })();
 </script>
-<script src="turntable.js?v=shard-matte-1"></script>
+<script src="turntable.js?v=graphite-sharp-drag-2"></script>
 </body>
 </html>
 
