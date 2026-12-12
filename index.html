@@ -30,7 +30,16 @@
   const desired = params.get('quality');
   const high = !prefersLessData && desired!=='standard' &&
     (large || (desired==='4k' && matchMedia('(pointer: fine)').matches));
-  window.fmSpecimen = {...specimen,use4k:high};
+  const poster = high ? 'graphite-opening-4k.jpg' : specimen.poster;
+  if (high) {
+    const preload = document.createElement('link');
+    preload.rel = 'preload';
+    preload.as = 'image';
+    preload.setAttribute('fetchpriority', 'high');
+    preload.href = poster;
+    document.head.appendChild(preload);
+  }
+  window.fmSpecimen = {...specimen,poster,use4k:high};
   document.documentElement.dataset.specimen = specimen.id;
   document.documentElement.dataset.videoQuality = high ? '4k' : 'standard';
 })();
@@ -373,7 +382,15 @@ html[data-specimen="crystal"] .bg :is(.stone-poster, video, .fm-turntable-view) 
 
 <div class="bg" aria-hidden="true">
   <img class="stone-poster" alt="" width="1120" height="700" fetchpriority="high">
-  <script>document.currentScript.previousElementSibling.src=window.fmSpecimen.poster;</script>
+  <script>
+  (() => {
+    const poster = document.currentScript.previousElementSibling;
+    poster.addEventListener('error', () => {
+      if (window.fmSpecimen.use4k) poster.src = 'black-poster.jpg';
+    }, { once: true });
+    poster.src = window.fmSpecimen.poster;
+  })();
+  </script>
   <noscript><img class="stone-poster" src="black-poster.jpg" alt="" width="1120" height="700"></noscript>
   <video id="stone-forward" muted loop playsinline preload="auto"></video>
   <video id="stone-reverse" muted loop playsinline preload="auto"></video>
