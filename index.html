@@ -382,6 +382,20 @@ html[data-specimen="crystal"] .bg :is(.stone-poster, video, .fm-turntable-view) 
   }
 }
 </style>
+<style id="graphite-edge-feather">
+/* Feather only the empty margins of the cropped graphite drag/reverse layers.
+   Leave the full video, poster, grain, and the stone itself unchanged. */
+html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop) {
+  --fm-edge-x: linear-gradient(90deg, transparent, rgb(0 0 0 / .15) 1%,
+                              #000 3% 97%, rgb(0 0 0 / .15) 99%, transparent);
+  --fm-edge-y: linear-gradient(180deg, transparent, rgb(0 0 0 / .15) 1%,
+                               #000 5% 95%, rgb(0 0 0 / .15) 99%, transparent);
+  -webkit-mask-image: var(--fm-edge-x), var(--fm-edge-y);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--fm-edge-x), var(--fm-edge-y);
+  mask-composite: intersect;
+}
+</style>
 </head>
 <body>
 
