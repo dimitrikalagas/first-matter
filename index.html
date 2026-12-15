@@ -396,6 +396,199 @@ html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop
   mask-composite: intersect;
 }
 </style>
+<style id="fm-about-styles">
+  :root { --about-top: max(var(--margin), env(safe-area-inset-top, 0px)); }
+  @media (min-width: 1001px) and (orientation: landscape) {
+    :root { --about-top: max(1.6vw, env(safe-area-inset-top, 0px)); }
+  }
+  .fm-about-toggle {
+    position: fixed;
+    z-index: 10000;
+    inset-inline-start: 50%;
+    inset-block-start: calc(var(--about-top) + .56em - 22px);
+    transform: translateX(-50%);
+    pointer-events: auto;
+    width: max-content;
+    min-width: 48px;
+    min-height: 44px;
+    padding-inline: 5px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    appearance: none;
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: .18em;
+    cursor: pointer;
+  }
+  .fm-about-toggle:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+  .fm-reading-matte {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: var(--bg);
+    opacity: 0;
+    transition: opacity 360ms ease;
+  }
+  .statement { transition: opacity 220ms ease; }
+  .fm-about {
+    position: fixed;
+    z-index: 2;
+    inset: calc(var(--about-top) + 46px) max(var(--margin), env(safe-area-inset-right))
+      calc(max(var(--margin), env(safe-area-inset-bottom)) + 48px) max(var(--margin), env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 225ms ease, visibility 0s linear 225ms;
+  }
+  .fm-about:focus { outline: none; }
+  .fm-about-copy {
+    margin: auto;
+    width: min(100%, 44rem);
+    padding: 8px 0;
+    color: var(--ink);
+    text-align: center;
+    font-size: clamp(16px, 1.1vw, 20px);
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  .fm-about-copy p + p { margin-block-start: 1.1em; }
+  html.fm-about-open .statement { opacity: 0; }
+  html.fm-about-open .fm-reading-matte { opacity: 1; }
+  html.fm-about-open .fm-about {
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+    transition: opacity 360ms ease 170ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html.fm-intro-pending .fm-about-toggle { opacity: 0; visibility: hidden; }
+    html.js.fm-intro-playing .fm-about-toggle { animation: fm-entrance-in 900ms ease-out 1000ms both; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fm-reading-matte, .statement, .fm-about, html.fm-about-open .fm-about { transition: none; }
+  }
+</style>
+<style id="fm-about-refinement">
+  .fm-about-copy {
+    font-weight: 400;
+    font-size: clamp(18px, calc(1.1vw + 2px), 22px);
+    line-height: 1.42;
+  }
+  @media (max-width: 767px), (orientation: portrait) {
+    .fm-about-copy { font-size: 17px; }
+  }
+  @media (min-width: 1001px) and (orientation: landscape) {
+    .fm-about-copy {
+      width: min(100%, 61vw, 45rem);
+      font-weight: 350;
+      font-size: 1.86875rem;
+    }
+  }
+  @media (1001px <= width <= 1440px) and (orientation: landscape) {
+    .fm-about-copy { font-size: clamp(1.15rem, 2.07vw, 1.86875rem); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .fm-reading-matte { transition: opacity 270ms ease; }
+    html.fm-about-open .fm-reading-matte {
+      transition-duration: 650ms;
+      transition-timing-function: cubic-bezier(.22,.61,.36,1);
+    }
+    html.fm-about-open .fm-about { transition: none; }
+    .fm-about-copy { opacity: 0; transition: opacity 160ms ease; }
+    html.fm-about-open .fm-about-copy {
+      opacity: 1;
+      transition: opacity 1000ms ease-out 250ms;
+    }
+    html.fm-about-closing .fm-about {
+      transition: opacity 220ms ease-out, visibility 0s linear 220ms;
+    }
+    html.fm-about-closing .fm-reading-matte {
+      transition: opacity 445ms cubic-bezier(.25,.65,.35,1) 80ms;
+    }
+    html.fm-about-closing .statement {
+      transition: opacity 320ms ease-out 145ms;
+    }
+  }
+</style>
+<style id="fm-about-light">
+  :root { --about-paper: #eeece7; --about-ink: #191918; }
+  .fm-reading-matte { background: var(--about-paper); }
+  .fm-about-copy {
+    color: var(--about-ink);
+    font-weight: 350;
+    line-height: 1.30;
+  }
+  @media (min-width: 1001px) and (orientation: landscape) {
+    .fm-about-copy { font-weight: 300; line-height: 1.25; }
+  }
+  html.fm-about-open :is(main, .fm-about-toggle) { --ink: var(--about-ink); }
+  html.fm-about-open .signature { color: var(--about-ink); }
+  html.fm-about-open .corner-boil { filter: invert(1); }
+  html.fm-about-open .fm-about-toggle { color-scheme: light; }
+  html.fm-about-open .fm-about { color-scheme: light; }
+  html.fm-about-open .fm-lens,
+  html.fm-about-open .fm-lens.is-link {
+    background: rgb(26 31 42 / .09);
+    -webkit-backdrop-filter: blur(6px) brightness(1.035);
+    backdrop-filter: blur(6px) brightness(1.035);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html.fm-about-open :is(.signature, .contact > *, .contact a, .fm-about-toggle) {
+      transition: color 1ms linear 190ms;
+    }
+    html.fm-about-open .corner-boil { transition: filter 1ms linear 190ms; }
+    html.fm-about-closing :is(.signature, .contact > *, .contact a, .fm-about-toggle) {
+      transition: color 1ms linear 230ms;
+    }
+    html.fm-about-closing .corner-boil { transition: filter 1ms linear 230ms; }
+    html.fm-about-open .fm-about-copy { transition-delay: 400ms; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(main a, .signature, .contact > *, .fm-about-toggle, .corner-boil) { transition: none; }
+  }
+</style>
+<style id="fm-about-statement-type">
+  :root { --fm-statement-size: 1.625rem; --fm-statement-weight: 600; }
+  @media (max-width: 767px) {
+    :root { --fm-statement-size: 1.1875rem; }
+  }
+  @media (768px <= width <= 1440px) and (orientation: landscape) {
+    :root { --fm-statement-size: clamp(1rem, 1.8vw, 1.625rem); }
+  }
+  .statement, .fm-about-copy {
+    font-size: var(--fm-statement-size);
+    font-weight: var(--fm-statement-weight);
+  }
+</style>
+<style id="fm-about-credits-layout">
+  .fm-about-copy .fm-about-credits {
+    margin-block-start: 2.1em;
+    color: #45433f;
+    font-size: clamp(.875rem, 1.1vw, 1rem);
+    line-height: 1.35;
+    font-weight: 500;
+  }
+  .fm-about-credits a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: .18em;
+  }
+  .fm-about-credits a:hover { color: var(--about-ink); }
+  @media (max-width: 767px) {
+    .statement-copy p + p { margin-block-start: .68em; }
+  }
+</style>
+<style id="fm-about-hide-home-credit">
+  html.fm-about-open .contact .founder, .contact .founder[hidden] { display: none !important; }
+</style>
 </head>
 <body>
 
@@ -416,15 +609,24 @@ html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop
   <video id="stone-reverse" muted loop playsinline preload="auto"></video>
   <div class="fm-turntable-view" hidden><canvas class="fm-turntable-crop" width="560" height="454"></canvas></div>
   <div class="copy-veil"></div>
+  <div class="fm-reading-matte"></div>
   <div class="stone-grain"></div>
 </div>
 <div id="stone-turntable" role="slider" aria-label="Rotate the stone" aria-valuemin="0" aria-valuemax="358" aria-valuenow="300" title="Drag to turn the stone" tabindex="0" hidden></div>
 
+<button type="button" class="fm-about-toggle" aria-expanded="false" aria-controls="fm-about" hidden>About</button>
 <main>
   <div class="signature">
     <h1 class="name">First Matter</h1>
   </div>
   <img class="corner-boil" src="boil.png" alt="" aria-hidden="true" width="243" height="160">
+  <section class="fm-about" id="fm-about" aria-label="About First Matter" tabindex="-1" inert>
+    <div class="fm-about-copy">
+      <p>Why a brand exists should shape what it makes as much as what it says. First Matter finds that reason and turns it into a belief the whole company can steer by.</p>
+      <p>That belief can also be the start of a world. We develop stories and experiences people would seek out even if they never bought a thing from the brand. And when algorithms and agents make the decision, people who choose to spend time in that world will have a reason to ask for the brand by name.</p>
+      <p class="fm-about-credits">Founded by Dimitri Kalagas, formerly of <a href="https://www.dimitrikalagas.com/projects#perspective" target="_blank" rel="noopener" aria-label="Apple: Perspective">Apple</a>, <a href="https://www.dimitrikalagas.com/projects#what-will-you-design-today" target="_blank" rel="noopener" aria-label="Canva: What Will You Design Today?">Canva</a> and <a href="https://www.dimitrikalagas.com/projects#afterpay-arena" target="_blank" rel="noopener" aria-label="Afterpay: Afterpay Arena">Afterpay</a>.</p>
+    </div>
+  </section>
   <div class="statement">
     <div class="statement-copy">
       <p>Every brand starts with something true.</p>
@@ -542,7 +744,7 @@ html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop
         (event.target instanceof Element && event.target.closest('#stone-turntable'))) return hide();
     lens.style.transform = 'translate3d(' + event.clientX + 'px,' + event.clientY + 'px,0)';
     lens.hidden = false;
-    lens.classList.toggle('is-link', event.target instanceof Element && !!event.target.closest('a[href]'));
+    lens.classList.toggle('is-link', event.target instanceof Element && !!event.target.closest('a[href], .fm-about-toggle'));
     lens.classList.add('is-on');
     root.classList.add('fm-glass-pointer');
   }, { passive: true });
@@ -554,6 +756,42 @@ html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop
 })();
 </script>
 <script src="turntable.js?v=graphite-sharp-drag-2"></script>
+<script id="fm-about-script">
+(() => {
+  const root = document.documentElement;
+  const toggle = document.querySelector('.fm-about-toggle');
+  const section = document.getElementById('fm-about');
+  const statement = document.querySelector('.statement');
+  const stone = document.getElementById('stone-turntable');
+  const founder = document.querySelector('.contact .founder');
+  let open = false;
+
+  function setOpen(next) {
+    open = next;
+    root.classList.toggle('fm-about-closing', !open);
+    root.classList.toggle('fm-about-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Close' : 'About';
+    toggle.setAttribute('aria-label', open ? 'Close About' : 'About');
+    statement.inert = open;
+    stone.inert = open;
+    founder.hidden = open;
+    section.inert = !open;
+    if (open) {
+      section.scrollTop = 0;
+      section.focus({ preventScroll: true });
+    } else toggle.focus({ preventScroll: true });
+  }
+
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => setOpen(!open));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !open) return;
+    e.preventDefault();
+    setOpen(false);
+  });
+})();
+</script>
 </body>
 </html>
 
