@@ -659,41 +659,17 @@ html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop
 
 
 
-  /* The original boil drawings anchor the top right and favicon. */
-  if (!reduce) {
-    const icon = document.querySelector('link[rel="icon"]');
-    const corner = document.querySelector('.corner-boil');
-    const dark = matchMedia('(prefers-color-scheme: dark)');
+  /* Keep the original boil animated in the corner, not in the favicon. */
+  const corner = document.querySelector('.corner-boil');
+  if (!reduce && corner) {
     const drawings = JSON.parse(document.getElementById('mark-frames').textContent);
     const frames = drawings.map(src => { const image = new Image(); image.src = src; return image; });
     Promise.all(frames.map(image => image.decode())).then(() => {
-      let index = 0, icons = [];
-      const build = () => {
-        const c = document.createElement('canvas');
-        c.width = c.height = 64;
-        const x = c.getContext('2d');
-        if (!x) return;
-        icons = frames.map(image => {
-          x.globalCompositeOperation = 'source-over';
-          x.clearRect(0, 0, 64, 64);
-          const scale = 61 / Math.max(image.naturalWidth, image.naturalHeight);
-          const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-          x.drawImage(image, (64-w)/2, (64-h)/2, w, h);
-          if (!dark.matches) {
-            x.globalCompositeOperation = 'source-in';
-            x.fillStyle = '#000';
-            x.fillRect(0, 0, 64, 64);
-          }
-          return c.toDataURL('image/png');
-        });
-        if (icon && icons.length) icon.href = icons[index];
-      };
-      build();
-      if (dark.addEventListener) dark.addEventListener('change', build);
-      if (icon && icons.length) setInterval(() => {
+      let index = 0;
+      if (drawings.length) setInterval(() => {
         if (reduceMotion.matches) return;
-        index = (index + 1) % icons.length;
-        if (!document.hidden) { icon.href = icons[index]; if (corner) corner.src = drawings[index]; }
+        index = (index + 1) % drawings.length;
+        if (!document.hidden) corner.src = drawings[index];
       }, 1000 / 9);
     }).catch(() => {});
   }
