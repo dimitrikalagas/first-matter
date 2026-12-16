@@ -597,6 +597,26 @@ html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop
 <style id="fm-about-hide-home-credit">
   html.fm-about-open .contact .founder, .contact .founder[hidden] { display: none !important; }
 </style>
+<style id="fm-about-softer-glass">
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .fm-reading-matte {
+      background: rgb(248 246 241 / .64);
+      -webkit-backdrop-filter: blur(14px) brightness(2.5) contrast(.72);
+      backdrop-filter: blur(14px) brightness(2.5) contrast(.72);
+    }
+    @media (max-width: 767px) {
+      .fm-reading-matte {
+        background: rgb(248 246 241 / .68);
+        -webkit-backdrop-filter: blur(12px) brightness(2.5) contrast(.72);
+        backdrop-filter: blur(12px) brightness(2.5) contrast(.72);
+      }
+    }
+  }
+  html.fm-about-open .stone-grain { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .stone-grain { transition: opacity 440ms ease; }
+  }
+</style>
 </head>
 <body>
 
@@ -630,8 +650,8 @@ html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop
   <img class="corner-boil" src="boil.png" alt="" aria-hidden="true" width="243" height="160">
   <section class="fm-about" id="fm-about" aria-label="About First Matter" tabindex="-1" inert>
     <div class="fm-about-copy">
-      <p>First Matter looks at why a business exists and what it refuses to compromise on. We turn what we find into a belief the whole company can steer by, from what it makes to what it says.</p>
-      <p>That belief can also be the start of a world. We develop stories and experiences people would seek out even if they never bought a thing. When algorithms and agents decide what to buy, that world gives people a reason to ask for the brand by name.</p>
+      <p>First Matter looks at why your business exists and what you refuse to compromise on. Then we turn what we find into a belief that helps your whole company decide what to make and what to say.</p>
+      <p>We can also build a world around that belief, with stories and experiences people would seek out even if they've never bought a thing from you. So when algorithms and agents decide what to buy, that world gives people a reason to ask for you by name.</p>
       <p class="fm-about-credits">Founded by Dimitri Kalagas, formerly of <a href="https://www.dimitrikalagas.com/projects#perspective" target="_blank" rel="noopener" aria-label="Apple: Perspective">Apple</a>, <a href="https://www.dimitrikalagas.com/projects#what-will-you-design-today" target="_blank" rel="noopener" aria-label="Canva: What Will You Design Today?">Canva</a> and <a href="https://www.dimitrikalagas.com/projects#afterpay-arena" target="_blank" rel="noopener" aria-label="Afterpay: Afterpay Arena">Afterpay</a>.</p>
     </div>
   </section>
