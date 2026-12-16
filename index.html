@@ -597,26 +597,6 @@ html[data-specimen="graphite"] .bg :is(.fm-turntable-crop, video.fm-reverse-crop
 <style id="fm-about-hide-home-credit">
   html.fm-about-open .contact .founder, .contact .founder[hidden] { display: none !important; }
 </style>
-<style id="fm-about-softer-glass">
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .fm-reading-matte {
-      background: rgb(248 246 241 / .64);
-      -webkit-backdrop-filter: blur(14px) brightness(2.5) contrast(.72);
-      backdrop-filter: blur(14px) brightness(2.5) contrast(.72);
-    }
-    @media (max-width: 767px) {
-      .fm-reading-matte {
-        background: rgb(248 246 241 / .68);
-        -webkit-backdrop-filter: blur(12px) brightness(2.5) contrast(.72);
-        backdrop-filter: blur(12px) brightness(2.5) contrast(.72);
-      }
-    }
-  }
-  html.fm-about-open .stone-grain { opacity: 0; }
-  @media (prefers-reduced-motion: no-preference) {
-    .stone-grain { transition: opacity 440ms ease; }
-  }
-</style>
 </head>
 <body>
 
